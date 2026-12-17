@@ -4,7 +4,7 @@
 <h1 align="center">Jetik</h1>
 <p align="center">
   The IntelliJ IDEA Git workflow, in VS Code.<br>
-  Graph log · Commit tool window · Push preview · Branch actions · Squash, reword, drop, cherry-pick
+  Graph log · Commit and push windows · Squash, reword, drop · Conflicts seen before you merge · GitLab and GitHub CI
 </p>
 <p align="center">
   <a href="https://github.com/malinatrash/jetik/actions/workflows/ci.yml"><img src="https://github.com/malinatrash/jetik/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
@@ -18,6 +18,16 @@
 If your hands know `⌘K`, `⇧⌘K`, `⌘T` and "select a few commits → Squash", Jetik brings that muscle memory to VS Code:
 the same tool windows, the same menus in the same order, the same shortcuts.
 
+**More than the familiar windows:**
+
+- ⚠️ **See conflicts before you merge**: branches that will conflict with the main branch are marked in the log.
+- 🧩 **Resolve Simple Conflicts**: one click combines the changes that do not contradict each other.
+- 🚦 **Merge requests and CI in the log**, for GitLab (self-hosted too) and GitHub; the log of a failed job opens in the editor, at the error.
+- ✨ **Commit messages written for you**, in the style of your repository's history.
+- ↩️ **Undo Last Git Operation**: one shortcut takes back a wrong squash, rebase, reset or merge.
+
+If Jetik gives you your `⌘K` back, [a star on GitHub](https://github.com/malinatrash/jetik) helps others find it. ⭐
+
 > Jetik is an independent project and is not affiliated with or endorsed by JetBrains.
 
 ## Features
@@ -28,6 +38,7 @@ Branches on the left, commit graph in the middle, changed files and the commit m
 
 - Select one commit, a range (`Shift`) or scattered commits (`⌘`/`Ctrl`); `Enter` opens the diff, `F2` edits the message.
 - Filter by text or hash, by author, or by branch (click a branch).
+- **Open File** in a revision diff (title button, `⌘↓` / `F4`) goes to the same line of the file on disk.
 - Right-click commits: **Cherry-Pick**, Checkout Revision, Show Diff, Compare with Local, Reset Current Branch to Here…,
   Revert, Undo Commit…, **Edit Commit Message…**, **Fixup with Local Changes**, **Squash Commits…**, **Drop Commits**,
   Interactively Rebase from Here…, Push All up to Here…, New Branch…, New Tag….
@@ -74,6 +85,8 @@ Press **Connect GitLab** / **Connect GitHub** in the log toolbar.
 - Commits exactly the checked files — whatever happens to be in the index stays as it was.
 - **Amend**, **Commit** (`⌘Enter`), **Commit and Push…** (`⌥⌘Enter`), Rollback.
 - Click a file to see its diff.
+- **Generate Commit Message** (the sparkle button) describes the checked files in the language and style of your recent commits.
+  It uses a language model available in VS Code, such as GitHub Copilot; the diff and recent messages go to that model, and only when you press the button.
 - The message starts with the issue key from the branch name: `feature/SHOP-142-retry` → `SHOP-142: `.
 - Stash / Unstash in the view's `…` menu.
 
@@ -83,6 +96,7 @@ Press **Connect GitLab** / **Connect GitHub** in the log toolbar.
 
 See what is about to leave your machine: outgoing commits, their files, the target remote and branch.
 
+- Commits that a force push would remove from the remote are listed before you confirm.
 - Force push uses `--force-with-lease` and is disabled for protected branches.
 - Rejected push? Choose Rebase or Merge and Jetik updates and pushes again.
 - When the remote prints a merge/pull request link, the notification gets a **Create Merge Request** button.
@@ -98,7 +112,7 @@ See what is about to leave your machine: outgoing commits, their files, the targ
 | **Update Project** (`⌘T` / `Ctrl+T`) | Pull with merge or rebase, autostashing local changes. |
 | **Delete Merged and Orphaned Branches…** | Bulk-delete local branches that are merged or whose remote branch is gone. |
 | **Background fetch** | Every 10 minutes while the window is focused. |
-| **Conflict flow** | A stopped rebase, merge or cherry-pick shows Resolve / Continue / Abort and a status bar indicator. |
+| **Conflict flow** | A stopped rebase, merge or cherry-pick shows Resolve Simple / Resolve / Continue / Abort and a status bar indicator. |
 
 ### Multi-repository workspaces
 
@@ -131,6 +145,8 @@ rebind anything in **Keyboard Shortcuts** (search for `gitjet`).
 | `gitjet.autoFetchMinutes` | `10` | Background fetch period; `0` disables it. |
 | `gitjet.commit.issuePattern` | `[A-Z][A-Z0-9]+-\d+` | Finds the issue key in the branch name; empty disables the prefix. |
 | `gitjet.commit.messageTemplate` | `{issue}: ` | Start of the commit message when an issue key is found. |
+| `gitjet.commit.generate.model` | | Model for generated messages: part of its name, for example `claude`; empty uses the first available. |
+| `gitjet.commit.generate.instructions` | | Extra instructions for generated messages, for example `Use Conventional Commits`. |
 | `gitjet.followActiveEditor` | `false` | Switch the active repository to the one containing the active file. |
 | `gitjet.conflicts.predict` | `true` | Mark branches that would conflict. |
 | `gitjet.conflicts.baseBranch` | | Branch to check against; empty uses the default branch of `origin`. |
@@ -140,11 +156,15 @@ rebind anything in **Keyboard Shortcuts** (search for `gitjet`).
 
 ## Install
 
-Search for **Jetik** in the Extensions view (once it is listed in the Marketplace), or download the `.vsix` from [Releases](https://github.com/malinatrash/jetik/releases) and run:
+Search for **Jetik** in the Extensions view, or run:
 
 ```sh
-code --install-extension jetik-0.1.2.vsix
+code --install-extension malinatrash.jetik
 ```
+
+It is in the [Visual Studio Marketplace](https://marketplace.visualstudio.com/items?itemName=malinatrash.jetik) and in
+[Open VSX](https://open-vsx.org/extension/malinatrash/jetik) for Cursor, Windsurf and VSCodium.
+The `.vsix` files are in [Releases](https://github.com/malinatrash/jetik/releases).
 
 Requires Git 2.31+ and VS Code 1.90+.
 

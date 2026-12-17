@@ -1,8 +1,8 @@
 {
   "name": "jetik",
   "displayName": "Jetik - JetBrains-style Git",
-  "description": "The IntelliJ IDEA Git workflow in VS Code: graph log, commit tool window, push preview, branch actions, squash, reword, drop, cherry-pick.",
-  "version": "0.1.5",
+  "description": "The IntelliJ IDEA Git workflow in VS Code: graph log, commit and push windows, squash and reword, conflicts seen before you merge, GitLab and GitHub merge requests and CI.",
+  "version": "0.1.6",
   "publisher": "malinatrash",
   "license": "MIT",
   "engines": {
@@ -25,7 +25,13 @@
     "rebase",
     "cherry-pick",
     "branches",
-    "keymap"
+    "keymap",
+    "gitlab",
+    "github",
+    "merge request",
+    "pull request",
+    "ci",
+    "merge conflict"
   ],
   "main": "./dist/extension.js",
   "activationEvents": [

@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.6
+
+- The description covers the features added in 0.1.4 and 0.1.5.
+- Jetik is also published in Open VSX, for Cursor, Windsurf and VSCodium.
+
 ## 0.1.5
 
 - Open File in a revision diff (title button, `⌘↓` / `F4`) goes to the same line of the file on disk.
@@ -8,6 +13,11 @@
 - Merge requests and CI status from GitLab and GitHub in the log, with the logs of failed jobs in the editor.
 - Branch and tag labels in the log shrink, down to an icon, instead of squeezing out the commit subject.
 - Fix the log staying on "Loading…" when the first answer came before the view was drawn.
+
+## 0.1.4
+
+- Generate Commit Message: a language model available in VS Code describes the checked files in the style of recent commits.
+- The Push dialog lists the remote commits that a force push would remove.
 
 ## 0.1.3
 
