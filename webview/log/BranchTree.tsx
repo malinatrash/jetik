@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'preact/hooks';
-import type { Ref, RepoSnapshot } from '../../src/git/models';
+import type { ConflictPrediction, Ref, RepoSnapshot } from '../../src/git/models';
+import { pipelineCommit, reviewOf } from '../../src/protocol/forge';
 import { contextMenu } from '../shared/ContextMenu';
 import { Icon } from '../shared/Icon';
 import { classes } from '../shared/format';
 import { persisted } from '../shared/host';
-import type { LogStore } from './logStore';
+import { CiBadge, ReviewBadge } from './ForgeBadges';
+import type { LogState, LogStore } from './logStore';
 
 interface Group {
   id: string;
@@ -49,8 +51,23 @@ function syncStatus(ref: Ref): string {
   return [ref.upstream.ahead && `↑${ref.upstream.ahead}`, ref.upstream.behind && `↓${ref.upstream.behind}`].filter(Boolean).join(' ');
 }
 
+function ConflictBadge({ predictions }: { predictions: ConflictPrediction[] }) {
+  const title = predictions
+    .map(({ against, files }) => [`Will conflict with ${against}${files.length > 0 ? ':' : ''}`, ...files.slice(0, 20).map((file) => `  ${file}`), files.length > 20 && '  …'].filter(Boolean).join('\n'))
+    .join('\n');
+  const count = new Set(predictions.flatMap(({ files }) => files)).size;
+  return (
+    <span class="conflict-badge" title={title}>
+      <Icon name="warning" />
+      {count > 0 && count}
+    </span>
+  );
+}
+
 /** The Branches pane: click filters the log, double click checks out, right click opens actions. */
-export function BranchTree({ store, snapshot, activeRevision }: { store: LogStore; snapshot: RepoSnapshot; activeRevision?: string }) {
+export function BranchTree({ store, state, snapshot }: { store: LogStore; state: LogState; snapshot: RepoSnapshot }) {
+  const { forge, conflicts } = state;
+  const activeRevision = state.filter.revision;
   const [query, setQuery] = useState('');
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(() => new Set(persisted.get<string[]>('collapsedBranches', ['tags'])));
   const tree = useMemo(() => sections(snapshot, query.trim().toLowerCase()), [snapshot, query]);
@@ -63,20 +80,27 @@ export function BranchTree({ store, snapshot, activeRevision }: { store: LogStor
     persisted.set('collapsedBranches', [...next]);
   };
 
-  const renderRef = ({ ref, label }: { ref: Ref; label: string }, depth: number) => (
-    <div
-      class={classes('tree-row', activeRevision === ref.fullName && 'selected', ref.current && 'current')}
-      style={{ paddingLeft: 6 + depth * 14 + 16 }}
-      title={ref.upstream ? `${ref.name} → ${ref.upstream.name}` : ref.name}
-      onClick={() => store.toggleRevision(ref.fullName, ref.name)}
-      onDblClick={() => void store.host.branchAction('branch.checkout', ref.fullName)}
-      onContextMenu={(event) => void contextMenu.show(event, store.host.branchMenu(ref.fullName), (id) => void store.host.invokeMenu(id))}
-    >
-      <Icon name={ref.current ? 'star-full' : ref.kind === 'tag' ? 'tag' : 'git-branch'} />
-      <span class="tree-label">{label}</span>
-      <span class="sync">{syncStatus(ref)}</span>
-    </div>
-  );
+  const renderRef = ({ ref, label }: { ref: Ref; label: string }, depth: number) => {
+    const review = reviewOf(ref, forge);
+    const sha = ref.kind === 'tag' ? undefined : pipelineCommit(ref, snapshot.refs, forge);
+    return (
+      <div
+        class={classes('tree-row', activeRevision === ref.fullName && 'selected', ref.current && 'current')}
+        style={{ paddingLeft: 6 + depth * 14 + 16 }}
+        title={ref.upstream ? `${ref.name} → ${ref.upstream.name}` : ref.name}
+        onClick={() => store.toggleRevision(ref.fullName, ref.name)}
+        onDblClick={() => void store.host.branchAction('branch.checkout', ref.fullName)}
+        onContextMenu={(event) => void contextMenu.show(event, store.host.branchMenu(ref.fullName), (id) => void store.host.invokeMenu(id))}
+      >
+        <Icon name={ref.current ? 'star-full' : ref.kind === 'tag' ? 'tag' : 'git-branch'} />
+        <span class="tree-label">{label}</span>
+        {conflicts[ref.fullName] && <ConflictBadge predictions={conflicts[ref.fullName]} />}
+        {review && <ReviewBadge review={review} store={store} />}
+        {sha && <CiBadge sha={sha} pipeline={forge!.pipelines[sha]} store={store} />}
+        <span class="sync">{syncStatus(ref)}</span>
+      </div>
+    );
+  };
 
   const renderGroup = (node: Group, depth: number): preact.ComponentChildren => {
     const open = searching || !collapsed.has(node.id);

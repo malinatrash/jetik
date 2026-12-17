@@ -49,6 +49,23 @@ The same actions are in the Branches popup: `` ⌃⇧` `` / `` Ctrl+Shift+` `` o
 
 ![Branch context menu](docs/screenshots/branch-menu.png)
 
+### Merge requests and CI
+
+Press **Connect GitLab** / **Connect GitHub** in the log toolbar.
+
+- Commits show their CI status; branches show their open merge request and CI. The status bar has the current branch.
+- Click a failed status to pick a failed job and read its log in the editor, at the error.
+- GitLab, including self-hosted, needs a personal access token with the `read_api` scope; it is kept in VS Code's secret storage.
+  GitHub uses your VS Code account and shows GitHub Actions.
+
+### Conflicts
+
+- **Seen in advance**: a warning next to a branch means that it will conflict with the main branch, or with its own diverged upstream;
+  hover to see the files. Jetik tries the merge without touching your files. Needs Git 2.38+.
+- **Resolve Simple**: when a merge, rebase or cherry-pick stops, one click combines changes of neighbouring lines and of different
+  words in a line, and stages the files that are done. Real contradictions and files you already edited are left to you.
+  `git checkout --merge <file>` brings the conflicts of a file back.
+
 ### Commit tool window — `⌘K` or `⌘0` / `Ctrl+K` or `Alt+0`
 
 <img src="docs/screenshots/commit.png" width="380" align="right" alt="Commit tool window">
@@ -98,6 +115,7 @@ the choice is remembered per workspace.
 | Update Project | `⌘T` | `Ctrl+T` | Go to Symbol in Workspace |
 | Git log | `⌘9` | `Alt+9` | Last Editor in Group |
 | Branches… | `` ⌃⇧` `` | `` Ctrl+Shift+` `` | New Terminal |
+| Open File (from a revision diff) | `⌘↓` | `F4` | Cursor to End of File, Next Search Result (in these diffs only) |
 | Undo Last Git Operation | `⌥⇧⌘Z` | `Ctrl+Alt+Shift+Z` | — |
 
 `⌘9` and `⌘0` toggle: pressing them again hides the tool window.
@@ -114,6 +132,10 @@ rebind anything in **Keyboard Shortcuts** (search for `gitjet`).
 | `gitjet.commit.issuePattern` | `[A-Z][A-Z0-9]+-\d+` | Finds the issue key in the branch name; empty disables the prefix. |
 | `gitjet.commit.messageTemplate` | `{issue}: ` | Start of the commit message when an issue key is found. |
 | `gitjet.followActiveEditor` | `false` | Switch the active repository to the one containing the active file. |
+| `gitjet.conflicts.predict` | `true` | Mark branches that would conflict. |
+| `gitjet.conflicts.baseBranch` | | Branch to check against; empty uses the default branch of `origin`. |
+| `gitjet.forge.enabled` | `true` | Show merge requests and CI from GitLab or GitHub. |
+| `gitjet.forge.hosts` | `{}` | Self-hosted servers without `gitlab` in the name: `{"git.company.com": "gitlab"}`. |
 | `gitjet.log.pageSize` | `500` | Commits loaded per page. |
 
 ## Install
@@ -139,6 +161,7 @@ Requires Git 2.31+ and VS Code 1.90+.
 
 ```
 src/git        domain layer with no vscode imports: executor, parsers, graph layout, rebase todo builder, services
+src/forge      GitLab and GitHub clients, no vscode imports either
 src/protocol   typed RPC between the extension host and the webviews
 src/host       VS Code layer: actions (one set of objects behind menus, popups and shortcuts), views, composition root
 webview        Preact UI: log, commit and push

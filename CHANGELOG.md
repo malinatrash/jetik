@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.1.5
+
+- Open File in a revision diff (title button, `⌘↓` / `F4`) goes to the same line of the file on disk.
+- Branches that will conflict with the main branch, or with their own diverged upstream, are marked in the log and the status bar.
+- Resolve Simple Conflicts: combines changes of neighbouring lines and of different words in a line, and stages the finished files.
+- Merge requests and CI status from GitLab and GitHub in the log, with the logs of failed jobs in the editor.
+- Branch and tag labels in the log shrink, down to an icon, instead of squeezing out the commit subject.
+- Fix the log staying on "Loading…" when the first answer came before the view was drawn.
+
 ## 0.1.3
 
 - File lists in the Commit view, the log and the Push dialog show icons from the active file icon theme.

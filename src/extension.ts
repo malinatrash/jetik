@@ -3,6 +3,7 @@ import type { GitLogger } from './git/executor';
 import type { Repository } from './git/repository';
 import type { ActionEnv, ActionEnvFactory, PushSource, Workbench } from './host/actions/action';
 import { cleanupBranches, startAutoFetch, stashChanges, undoLastOperation, unstashChanges } from './host/commands';
+import { CI_LOG_SCHEME, ForgeManager } from './host/forgeManager';
 import { RepositoryManager } from './host/repositoryManager';
 import { settings } from './host/settings';
 import { showBranchPopup } from './host/ui/branchPopup';
@@ -28,6 +29,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
   };
 
   const repos = new RepositoryManager(logger, context.workspaceState);
+  const forges = new ForgeManager(repos, context.secrets);
   const ui = new VsCodeInteraction();
   const diffs = new DiffPresenter();
   const fileIcons = new FileIconThemes();
@@ -57,7 +59,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     workbench,
   });
 
-  const logView = new LogView(webviews, repos, createEnv, diffs);
+  const logView = new LogView(webviews, repos, createEnv, diffs, forges);
   ui.messageEditor = logView;
   const commitView = new CommitView(webviews, repos, { ui, ops, diffs, workbench });
 
@@ -73,8 +75,12 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
 
   const commands: Record<string, () => unknown> = {
     'gitjet.showLog': () => logView.show(),
-    'gitjet.refresh': () => logView.refresh(),
+    'gitjet.refresh': () => {
+      logView.refresh();
+      return forges.refresh();
+    },
     'gitjet.showCommit': () => commitView.show(),
+    'gitjet.openFile': () => diffs.openFile(),
     'gitjet.showOutput': () => output.show(),
     'gitjet.selectRepository': () => repos.pickActive(),
     'gitjet.push': withRepo((repo) => workbench.showPushDialog(repo)),
@@ -84,6 +90,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     'gitjet.stash': withRepo((repo) => stashChanges(repo, { ui, ops })),
     'gitjet.unstash': withRepo((repo) => unstashChanges(repo, { ui, ops })),
     'gitjet.continueOperation': withRepo((repo) => ops.continue(repo)),
+    'gitjet.resolveSimpleConflicts': withRepo((repo) => ops.resolveSimple(repo)),
+    'gitjet.connectForge': withRepo(() => forges.connect()),
+    'gitjet.disconnectForge': withRepo(() => forges.disconnect()),
     'gitjet.abortOperation': withRepo((repo) => ops.abort(repo)),
     'gitjet.fetch': withRepo((repo) => ops.run(repo, 'Fetching', () => repo.remotes.fetchAll(), { success: 'Fetch finished' })),
     'gitjet.updateProject': withRepo(async (repo) => {
@@ -114,12 +123,16 @@ export async function activate(context: vscode.ExtensionContext): Promise<void> 
     output,
     repos,
     fileIcons,
-    new StatusBar(repos),
+    new StatusBar(repos, forges),
+    forges,
+    vscode.workspace.registerTextDocumentContentProvider(CI_LOG_SCHEME, forges),
     startAutoFetch(repos),
     vscode.window.registerWebviewViewProvider(LogView.viewId, logView, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.window.registerWebviewViewProvider(CommitView.viewId, commitView, { webviewOptions: { retainContextWhenHidden: true } }),
     vscode.workspace.registerTextDocumentContentProvider(DIFF_SCHEME, new RevisionContentProvider((root) => repos.byRoot(root))),
     ...Object.entries(commands).map(([id, handler]) => vscode.commands.registerCommand(id, handler)),
+    // Not in the palette: the status bar passes the commit.
+    vscode.commands.registerCommand('gitjet.showPipeline', (sha: string) => forges.showPipeline(sha)),
   );
 
   await repos.discover();

@@ -458,7 +458,22 @@ button:disabled {
 }
 
 .ref .codicon {
+  flex: none;
   font-size: 11px;
+}
+
+.ref-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* In a commit row the labels give up their space before the subject does, down to the bare icon. */
+.commit-subject .ref-local,
+.commit-subject .ref-remote,
+.commit-subject .ref-tag {
+  flex: 0 1000000 auto;
+  min-width: 25px;
 }
 
 .ref-head {
@@ -878,4 +893,86 @@ button:disabled {
 .commit-toolbar .repo-select select {
   flex: 1;
   max-width: none;
+}
+
+/* Merge requests, CI and predicted conflicts */
+
+.ci-badge,
+.review-badge,
+.conflict-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.85em;
+}
+
+.ci-badge,
+.review-badge {
+  cursor: pointer;
+}
+
+.ci-badge .codicon {
+  font-size: 14px;
+}
+
+.review-badge .codicon,
+.conflict-badge .codicon {
+  font-size: 12px;
+}
+
+.review-badge {
+  color: var(--vscode-textLink-foreground);
+}
+
+/* The branches pane is narrow: the number is in the tooltip. */
+.tree-row .review-label {
+  display: none;
+}
+
+.review-badge:hover {
+  text-decoration: underline;
+}
+
+.review-badge.draft {
+  color: var(--muted);
+}
+
+.ci-failed {
+  color: var(--vscode-testing-iconFailed, #f14c4c);
+}
+
+.ci-success {
+  color: var(--vscode-testing-iconPassed, #73c991);
+}
+
+.ci-running,
+.ci-pending,
+.ci-manual {
+  color: var(--vscode-charts-yellow, #cca700);
+}
+
+.ci-canceled,
+.ci-skipped {
+  color: var(--muted);
+}
+
+.conflict-badge,
+.conflict-bar > .codicon {
+  color: var(--vscode-list-warningForeground, #cca700);
+}
+
+.tree-row.selected .review-badge,
+.tree-row.selected .ci-badge,
+.tree-row.selected .conflict-badge,
+.commit-list:focus .commit-row.selected .review-badge,
+.commit-list:focus .commit-row.selected .ci-badge {
+  color: inherit;
+}
+
+button.connect,
+.conflict-bar button {
+  flex: none;
+  width: auto;
+  padding: 2px 8px;
 }

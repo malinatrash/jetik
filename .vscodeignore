@@ -6,4 +6,6 @@
 !README.md
 !CHANGELOG.md
 !LICENSE
+
+
 dist/**/*.map

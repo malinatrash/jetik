@@ -1,4 +1,5 @@
-import type { RepoSnapshot } from '../../src/git/models';
+import type { ConflictPrediction, RepoSnapshot } from '../../src/git/models';
+import type { ForgeState } from '../../src/protocol/forge';
 import type { LogEvents, LogFilter, LogHostApi, LogRow, MessagePrompt, RepositoryChoice, SelectionDetails } from '../../src/protocol/log';
 import type { Client } from '../../src/protocol/rpc';
 import { persisted } from '../shared/host';
@@ -20,6 +21,10 @@ export interface LogState {
   details?: SelectionDetails;
   containing?: string[];
   prompt?: MessagePrompt;
+  /** Predicted merge conflicts by full ref name. */
+  conflicts: Record<string, ConflictPrediction[]>;
+  /** Null when the repository is not on a known hosting service. */
+  forge: ForgeState | null;
   error?: string;
 }
 
@@ -28,6 +33,7 @@ export class LogStore extends Store<LogState> {
   readonly host: LogHostApi;
   /** Bumped whenever the list is replaced, so late responses for an old list are dropped. */
   private generation = 0;
+  private conflictRequest = 0;
   private detailsTimer?: ReturnType<typeof setTimeout>;
   private index = new Map<string, number>();
 
@@ -42,12 +48,16 @@ export class LogStore extends Store<LogState> {
       loading: false,
       filter: persisted.get<LogFilter>('filter', {}),
       selected: new Set(),
+      conflicts: {},
+      forge: null,
     });
     this.host = client.api;
     client.on('changed', () => void this.reload());
     client.on('filter', (filter) => this.setFilter(filter));
+    client.on('forge', (forge) => this.set({ forge }));
     client.on('prompt', (prompt) => this.set({ prompt }));
     void this.reload();
+    void this.host.forge().then((forge) => this.set({ forge }));
   }
 
   indexOf(hash: string | undefined): number {
@@ -66,6 +76,8 @@ export class LogStore extends Store<LogState> {
     try {
       const init = await this.host.init();
       if (generation !== this.generation) return;
+      // Branch names repeat between repositories; the warnings do not carry over.
+      if (init.snapshot?.root !== this.state.snapshot?.root) this.set({ conflicts: {} });
       const filter = init.filter ?? this.state.filter;
       this.set({ repositories: init.repositories, snapshot: init.snapshot, pageSize: init.pageSize, filter, prompt: undefined });
       if (!init.snapshot) {
@@ -74,6 +86,7 @@ export class LogStore extends Store<LogState> {
         return;
       }
       await this.loadFirstPage(generation, Math.max(this.state.rows.length, init.pageSize));
+      void this.loadConflicts();
     } catch (error) {
       this.fail(generation, error);
     }
@@ -147,6 +160,12 @@ export class LogStore extends Store<LogState> {
 
   dismissError(): void {
     this.set({ error: undefined });
+  }
+
+  private async loadConflicts(): Promise<void> {
+    const request = ++this.conflictRequest;
+    const conflicts = await this.host.predictConflicts().catch(() => ({}));
+    if (request === this.conflictRequest) this.set({ conflicts });
   }
 
   private async loadFirstPage(generation: number, limit: number): Promise<void> {

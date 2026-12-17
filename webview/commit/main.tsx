@@ -168,6 +168,7 @@ function App() {
     }
   };
 
+  const conflicts = model.changes.filter((change) => change.status === 'U').length;
   const rollbackTargets = active && checked.size === 0 ? [active] : [...checked];
   return (
     <div class="commit-view">
@@ -187,6 +188,21 @@ function App() {
           <Icon name="refresh" />
         </span>
       </div>
+      {conflicts > 0 && (
+        <div class="commit-toolbar conflict-bar">
+          <Icon name="warning" />
+          <span class="tree-label">
+            {conflicts} {conflicts === 1 ? 'file' : 'files'} with conflicts
+          </span>
+          <button
+            class="secondary"
+            title="Combine changes of neighbouring lines and of different words in a line; real contradictions stay for you"
+            onClick={() => void host.resolveSimpleConflicts()}
+          >
+            Resolve Simple
+          </button>
+        </div>
+      )}
       <div class="tree">
         {model.changes.length === 0 && <div class="empty">No local changes</div>}
         <Group

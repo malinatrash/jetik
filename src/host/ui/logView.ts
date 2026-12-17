@@ -1,13 +1,15 @@
 import * as vscode from 'vscode';
 import { SerialQueue } from '../../core/async';
 import { GraphLayouter } from '../../git/graph/layout';
-import type { Commit } from '../../git/models';
+import type { Commit, ConflictPrediction } from '../../git/models';
 import type { Repository } from '../../git/repository';
+import type { ForgeState } from '../../protocol/forge';
 import type { LogCommand, LogEvents, LogFilter, LogHostApi, LogInit, LogPage, LogRow, MenuItem, SelectionDetails } from '../../protocol/log';
 import { serve, type Server } from '../../protocol/rpc';
 import { MenuSession, runAction, type ActionEnvFactory } from '../actions/action';
 import { branchActions } from '../actions/branchActions';
 import { commitActions, type CommitSelection } from '../actions/commitActions';
+import type { ForgeManager } from '../forgeManager';
 import type { RepositoryManager } from '../repositoryManager';
 import { SelectionChanges } from '../selectionChanges';
 import { settings } from '../settings';
@@ -75,7 +77,9 @@ export class LogView implements vscode.WebviewViewProvider, MessageEditor, LogHo
     private readonly repos: RepositoryManager,
     private readonly createEnv: ActionEnvFactory,
     private readonly diffs: DiffPresenter,
+    private readonly forges: ForgeManager,
   ) {
+    forges.onDidChangeState((state) => this.server?.emit('forge', state));
     repos.onDidChangeRepository((repo) => repo === repos.active && this.refresh());
     repos.onDidChangeActive(() => this.refresh());
   }
@@ -126,6 +130,34 @@ export class LogView implements vscode.WebviewViewProvider, MessageEditor, LogHo
     this.cancelPrompts();
     const snapshot = (await this.repos.active?.snapshot()) ?? null;
     return { repositories: this.repos.choices, snapshot, pageSize: settings.pageSize(), filter };
+  }
+
+  async predictConflicts(): Promise<Record<string, ConflictPrediction[]>> {
+    const repo = this.repos.active;
+    if (!repo || !settings.predictConflicts()) return {};
+    const refs = await repo.refs.list();
+    const base = await repo.conflicts.baseBranch(refs, settings.baseBranch(), settings.protectedBranches());
+    return repo.conflicts.predict(refs, base);
+  }
+
+  async forge(): Promise<ForgeState | null> {
+    return this.forges.state;
+  }
+
+  connectForge(): Promise<void> {
+    return this.forges.connect();
+  }
+
+  refreshForge(): Promise<void> {
+    return this.forges.refresh();
+  }
+
+  openReview(number: number): Promise<void> {
+    return this.forges.openReview(number);
+  }
+
+  showPipeline(sha: string): Promise<void> {
+    return this.forges.showPipeline(sha);
   }
 
   loadCommits(filter: LogFilter, offset: number, limit: number): Promise<LogPage> {

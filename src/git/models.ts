@@ -40,6 +40,14 @@ export interface RepoSnapshot {
   operation?: OperationKind;
 }
 
+/** A merge that would stop on conflicts. */
+export interface ConflictPrediction {
+  /** Short name of the branch it conflicts with. */
+  against: string;
+  /** Empty when git reports a conflict without naming files. */
+  files: string[];
+}
+
 export interface Commit {
   hash: string;
   parents: string[];

@@ -2,7 +2,7 @@
   "name": "jetik",
   "displayName": "Jetik - JetBrains-style Git",
   "description": "The IntelliJ IDEA Git workflow in VS Code: graph log, commit tool window, push preview, branch actions, squash, reword, drop, cherry-pick.",
-  "version": "0.1.4",
+  "version": "0.1.5",
   "publisher": "malinatrash",
   "license": "MIT",
   "engines": {
@@ -68,6 +68,12 @@
     },
     "commands": [
       {
+        "command": "gitjet.openFile",
+        "title": "Open File",
+        "category": "Jetik",
+        "icon": "$(go-to-file)"
+      },
+      {
         "command": "gitjet.showLog",
         "title": "Show Git Log",
         "category": "Jetik"
@@ -122,6 +128,21 @@
         "category": "Jetik"
       },
       {
+        "command": "gitjet.resolveSimpleConflicts",
+        "title": "Resolve Simple Conflicts",
+        "category": "Jetik"
+      },
+      {
+        "command": "gitjet.connectForge",
+        "title": "Connect to GitLab / GitHub…",
+        "category": "Jetik"
+      },
+      {
+        "command": "gitjet.disconnectForge",
+        "title": "Disconnect from GitLab / GitHub",
+        "category": "Jetik"
+      },
+      {
         "command": "gitjet.selectRepository",
         "title": "Select Repository…",
         "category": "Jetik"
@@ -154,6 +175,19 @@
       }
     ],
     "menus": {
+      "editor/title": [
+        {
+          "command": "gitjet.openFile",
+          "when": "isInDiffEditor && resourceScheme == gitjet",
+          "group": "navigation"
+        }
+      ],
+      "commandPalette": [
+        {
+          "command": "gitjet.openFile",
+          "when": "isInDiffEditor && resourceScheme == gitjet"
+        }
+      ],
       "view/title": [
         {
           "command": "gitjet.fetch",
@@ -206,6 +240,12 @@
       ]
     },
     "keybindings": [
+      {
+        "command": "gitjet.openFile",
+        "key": "f4",
+        "mac": "cmd+down",
+        "when": "isInDiffEditor && resourceScheme == gitjet"
+      },
       {
         "command": "gitjet.showLog",
         "key": "alt+9",
@@ -316,6 +356,34 @@
           "type": "boolean",
           "default": false,
           "description": "In a multi-repository workspace, switch the active repository to the one that contains the file in the active editor."
+        },
+        "gitjet.conflicts.predict": {
+          "type": "boolean",
+          "default": true,
+          "description": "Try merging local branches in the background and mark the ones that would conflict. Files and branches are not touched. Needs Git 2.38 or newer."
+        },
+        "gitjet.conflicts.baseBranch": {
+          "type": "string",
+          "default": "",
+          "description": "Branch the others are checked against, for example develop. Empty uses the default branch of origin."
+        },
+        "gitjet.forge.enabled": {
+          "type": "boolean",
+          "default": true,
+          "description": "Show merge requests and CI status from GitLab or GitHub in the log."
+        },
+        "gitjet.forge.hosts": {
+          "type": "object",
+          "scope": "application",
+          "additionalProperties": {
+            "type": "string",
+            "enum": [
+              "gitlab",
+              "none"
+            ]
+          },
+          "default": {},
+          "markdownDescription": "Hosting service by host name, for servers whose name does not contain `gitlab`, for example `{\"git.company.com\": \"gitlab\"}`. `none` turns a host off."
         }
       }
     }

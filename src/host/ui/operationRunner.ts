@@ -2,6 +2,7 @@ import * as vscode from 'vscode';
 import { GitError } from '../../git/executor';
 import type { OperationKind } from '../../git/models';
 import type { Repository } from '../../git/repository';
+import type { ResolveReport } from '../../git/services/conflictService';
 import { classifyRemoteFailure } from '../../git/services/remoteService';
 
 export interface RunOptions {
@@ -67,6 +68,32 @@ export class OperationRunner {
     });
   }
 
+  /** Resolves the conflicts that need no decision, then leads on to the rest or to Continue. */
+  async resolveSimple(repo: Repository): Promise<void> {
+    let report: ResolveReport | undefined;
+    const ok = await this.run(repo, 'Resolving simple conflicts', async () => {
+      report = await repo.conflicts.resolveSimple();
+    });
+    if (!ok || !report) return;
+    const { resolved, finished, remaining } = report;
+    if (finished.length + remaining.length === 0) {
+      void vscode.window.showInformationMessage('There are no conflicts.');
+      return;
+    }
+    const open = 'Resolve Conflicts';
+    const proceed = 'Continue';
+    const done = resolved > 0 ? `Resolved ${resolved} simple conflict(s).` : 'No simple conflicts found.';
+    if (remaining.length > 0) {
+      const choice = await vscode.window.showWarningMessage(`${done} ${remaining.length} file(s) need your decision.`, open);
+      if (choice === open) await vscode.commands.executeCommand('workbench.view.scm');
+      return;
+    }
+    const paused = await repo.sequencer.state();
+    const text = `${done} No conflicts are left; ${finished.length} file(s) are staged: check them${paused ? ' before you continue' : ''}.`;
+    const choice = await vscode.window.showInformationMessage(text, ...(paused ? [proceed] : []));
+    if (choice === proceed) await this.continue(repo);
+  }
+
   async abort(repo: Repository): Promise<void> {
     const operation = await repo.sequencer.state();
     if (!operation) return;
@@ -101,6 +128,7 @@ export class OperationRunner {
 
   private async promptStopped(repo: Repository, operation: OperationKind): Promise<void> {
     const unresolved = await repo.sequencer.unresolvedFiles().catch(() => []);
+    const simple = 'Resolve Simple';
     const resolve = 'Resolve Conflicts';
     const proceed = 'Continue';
     const abort = 'Abort';
@@ -108,8 +136,9 @@ export class OperationRunner {
       unresolved.length > 0
         ? `${TITLES[operation]} stopped: ${unresolved.length} file(s) have conflicts.`
         : `${TITLES[operation]} is paused and waits for you to continue.`;
-    const buttons = unresolved.length > 0 ? [resolve, proceed, abort] : [proceed, abort];
+    const buttons = unresolved.length > 0 ? [simple, resolve, proceed, abort] : [proceed, abort];
     const choice = await vscode.window.showWarningMessage(text, ...buttons);
+    if (choice === simple) await this.resolveSimple(repo);
     if (choice === resolve) await vscode.commands.executeCommand('workbench.view.scm');
     if (choice === proceed) await this.continue(repo);
     if (choice === abort) await this.abort(repo);

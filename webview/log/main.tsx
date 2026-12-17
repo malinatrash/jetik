@@ -11,6 +11,7 @@ import { BranchTree } from './BranchTree';
 import { CommitList } from './CommitList';
 import { Details } from './Details';
 import { MessageDialog } from './MessageDialog';
+import { ForgeStatus } from './ForgeBadges';
 import { LogStore, type LogState } from './logStore';
 
 const store = new LogStore(connectHost<LogHostApi, LogEvents>());
@@ -68,6 +69,7 @@ function Toolbar({ state }: { state: LogState }) {
       )}
       <span class="spacer" />
       {state.loading && <span class="hint">Loading…</span>}
+      <ForgeStatus forge={state.forge} store={store} />
       {state.snapshot?.operation && <span class="chip warning">{state.snapshot.operation} in progress</span>}
     </div>
   );
@@ -90,7 +92,7 @@ function App() {
   return (
     <div class="log-view">
       <div class="pane" style={{ width: layout.branches }}>
-        <BranchTree store={store} snapshot={state.snapshot} activeRevision={state.filter.revision} />
+        <BranchTree store={store} state={state} snapshot={state.snapshot} />
       </div>
       <Resizer axis="x" onResize={(delta) => resize('branches', delta, 120)} />
       <div class="pane grow">

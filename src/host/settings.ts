@@ -42,6 +42,21 @@ export const settings = {
   commitMessageInstructions(): string {
     return vscode.workspace.getConfiguration('gitjet').get<string>('commit.generate.instructions', '');
   },
+  /** Try merging branches in the background to show the ones with conflicts. */
+  predictConflicts(): boolean {
+    return vscode.workspace.getConfiguration('gitjet').get<boolean>('conflicts.predict', true);
+  },
+  /** Branch to check the others against; empty finds the default branch. */
+  baseBranch(): string {
+    return vscode.workspace.getConfiguration('gitjet').get<string>('conflicts.baseBranch', '').trim();
+  },
+  forgeEnabled(): boolean {
+    return vscode.workspace.getConfiguration('gitjet').get<boolean>('forge.enabled', true);
+  },
+  /** Hosting service by host name, for servers whose name does not tell. */
+  forgeHosts(): Record<string, string> {
+    return vscode.workspace.getConfiguration('gitjet').get<Record<string, string>>('forge.hosts', {});
+  },
   protectedBranches(): string[] {
     return vscode.workspace.getConfiguration('gitjet').get<string[]>('protectedBranches', ['main', 'master']);
   },

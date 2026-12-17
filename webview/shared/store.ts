@@ -19,6 +19,12 @@ export class Store<S> {
 
 export function useStore<S>(store: Store<S>): S {
   const [, rerender] = useState(0);
-  useEffect(() => store.subscribe(() => rerender((n) => n + 1)), [store]);
+  const rendered = store.state;
+  useEffect(() => {
+    const update = () => rerender((n) => n + 1);
+    // Effects run after the first paint: the state may have changed before this subscription.
+    if (store.state !== rendered) update();
+    return store.subscribe(update);
+  }, [store]);
   return store.state;
 }

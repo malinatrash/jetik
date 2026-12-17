@@ -1,5 +1,6 @@
 import type { GraphRow } from '../git/graph/layout';
-import type { Commit, CommitDetails, FileChange, RepoSnapshot } from '../git/models';
+import type { Commit, CommitDetails, ConflictPrediction, FileChange, RepoSnapshot } from '../git/models';
+import type { ForgeState } from './forge';
 
 export interface LogFilter {
   text?: string;
@@ -61,6 +62,15 @@ export type LogCommand = 'fetch' | 'update' | 'push' | 'newBranch';
 
 export interface LogHostApi {
   init(): Promise<LogInit>;
+  /** Branches that would conflict, by full ref name. Slower than `init`, so asked for separately. */
+  predictConflicts(): Promise<Record<string, ConflictPrediction[]>>;
+  /** Merge requests and CI; later changes arrive as `forge` events. */
+  forge(): Promise<ForgeState | null>;
+  connectForge(): Promise<void>;
+  refreshForge(): Promise<void>;
+  openReview(number: number): Promise<void>;
+  /** Shows what failed in the CI of a commit, or opens its page. */
+  showPipeline(sha: string): Promise<void>;
   loadCommits(filter: LogFilter, offset: number, limit: number): Promise<LogPage>;
   getDetails(hashes: string[]): Promise<SelectionDetails>;
   getContainingBranches(hash: string): Promise<string[]>;
@@ -82,5 +92,6 @@ export interface LogEvents {
   /** Repository state changed; reload everything. */
   changed: null;
   filter: LogFilter;
+  forge: ForgeState | null;
   prompt: MessagePrompt;
 }

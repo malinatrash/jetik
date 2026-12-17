@@ -1,5 +1,6 @@
 import { join } from 'node:path';
 import * as vscode from 'vscode';
+import { matchLine } from '../../core/lines';
 import type { Repository } from '../../git/repository';
 
 export const DIFF_SCHEME = 'gitjet';
@@ -56,6 +57,33 @@ export class DiffPresenter {
     );
   }
 
+  /** Opens the file on disk behind the active diff, at the line under the cursor. */
+  async openFile(): Promise<void> {
+    const editor = vscode.window.activeTextEditor;
+    const input = vscode.window.tabGroups.activeTabGroup.activeTab?.input;
+    // The right side has the current name of a renamed file.
+    const source = input instanceof vscode.TabInputTextDiff ? input.modified : editor?.document.uri;
+    if (source?.scheme !== DIFF_SCHEME) return;
+
+    const { root, path } = JSON.parse(source.query) as { root: string; path: string };
+    let document: vscode.TextDocument;
+    try {
+      document = await vscode.workspace.openTextDocument(vscode.Uri.file(join(root, path)));
+    } catch {
+      void vscode.window.showWarningMessage(`Cannot open ${path}: it is not in the working tree.`);
+      return;
+    }
+
+    let selection: vscode.Range | undefined;
+    if (editor?.document.uri.scheme === DIFF_SCHEME) {
+      const { line, character } = editor.selection.active;
+      const target = matchLine(linesOf(editor.document), line, linesOf(document));
+      selection = new vscode.Range(target, character, target, character);
+    }
+    // Not a preview, so the diff tab stays open.
+    await vscode.window.showTextDocument(document, { preview: false, selection });
+  }
+
   private uri(repo: Repository, revision: string, path: string): vscode.Uri {
     if (revision === WORKING_TREE) return vscode.Uri.file(join(repo.root, path));
     return vscode.Uri.from({
@@ -64,4 +92,8 @@ export class DiffPresenter {
       query: JSON.stringify({ root: repo.root, revision, path }),
     });
   }
+}
+
+function linesOf(document: vscode.TextDocument): string[] {
+  return document.getText().split(/\r?\n/);
 }

@@ -27,6 +27,7 @@ export interface CommitHostApi {
   openDiff(path: string): Promise<void>;
   /** Resolves to true when the commit was created. */
   commit(request: CommitRequestDto): Promise<boolean>;
+  resolveSimpleConflicts(): Promise<void>;
   rollback(paths: string[]): Promise<void>;
   lastMessage(): Promise<string>;
   /** Writes a message for the checked files (plus the last commit with `amend`) with a language model. */

@@ -30,6 +30,12 @@ export class RemoteService {
     private readonly log: LogService,
   ) {}
 
+  /** Fetch URL of the remote with `url.<base>.insteadOf` applied. */
+  async url(remote: string): Promise<string | undefined> {
+    const result = await this.git.probe(['remote', 'get-url', remote], { allowExitCodes: [2, 128] });
+    return result.exitCode === 0 ? result.stdout.trim() : undefined;
+  }
+
   async fetchAll(): Promise<void> {
     await this.git.write(['fetch', '--all', '--prune']);
   }

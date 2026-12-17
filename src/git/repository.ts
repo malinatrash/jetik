@@ -6,6 +6,7 @@ import type { RepoSnapshot } from './models';
 import type { GitRunner } from './runner';
 import { BranchService } from './services/branchService';
 import { CommitService } from './services/commitService';
+import { ConflictService } from './services/conflictService';
 import { DiffService } from './services/diffService';
 import { HistoryService } from './services/historyService';
 import { LogService } from './services/logService';
@@ -26,6 +27,7 @@ export class Repository implements GitRunner {
   readonly remotes = new RemoteService(this, this.refs, this.log);
   readonly sequencer = new SequencerService(this);
   readonly stash = new StashService(this);
+  readonly conflicts: ConflictService;
   readonly workingTree = new WorkingTreeService(this, this.sequencer);
 
   private readonly mutations = new SerialQueue();
@@ -38,7 +40,9 @@ export class Repository implements GitRunner {
   constructor(
     readonly root: string,
     private readonly executor: GitExecutor,
-  ) {}
+  ) {
+    this.conflicts = new ConflictService(this, root);
+  }
 
   get name(): string {
     return basename(this.root);

@@ -1,9 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { Ref, RepoSnapshot } from '../../src/git/models';
+import type { Pipeline, Review } from '../../src/forge/models';
 import type { LogRow } from '../../src/protocol/log';
 import { contextMenu } from '../shared/ContextMenu';
 import { Icon } from '../shared/Icon';
 import { classes, formatDate } from '../shared/format';
+import { CiBadge, ReviewBadge } from './ForgeBadges';
 import { GraphCell, graphWidth, ROW_HEIGHT } from './GraphCell';
 import type { LogState, LogStore } from './logStore';
 
@@ -16,19 +18,32 @@ function RefLabel({ refInfo }: { refInfo: Ref }) {
   return (
     <span class={classes('ref', `ref-${refInfo.kind}`, refInfo.current && 'ref-current')} title={refInfo.fullName}>
       <Icon name={icon} />
-      {refInfo.name}
+      <span class="ref-name">{refInfo.name}</span>
     </span>
   );
 }
 
-function Row({ row, refs, isHead, selected, focused }: { row: LogRow; refs: Ref[] | undefined; isHead: boolean; selected: boolean; focused: boolean }) {
+interface RowProps {
+  store: LogStore;
+  row: LogRow;
+  refs?: Ref[];
+  pipeline?: Pipeline;
+  reviews?: Review[];
+  isHead: boolean;
+  selected: boolean;
+  focused: boolean;
+}
+
+function Row({ store, row, refs, pipeline, reviews, isHead, selected, focused }: RowProps) {
   return (
     <div class={classes('commit-row', selected && 'selected', focused && 'focused', isHead && 'head')} data-hash={row.hash}>
       <div class="commit-subject">
         {row.graph ? <GraphCell graph={row.graph} isHead={isHead} /> : <span style={{ width: graphWidth(undefined) }} />}
+        {pipeline && <CiBadge sha={row.hash} pipeline={pipeline} store={store} />}
         <span class="subject-text" title={row.subject}>
           {row.subject}
         </span>
+        {reviews?.map((review) => <ReviewBadge review={review} store={store} />)}
         {isHead && <span class="ref ref-head">HEAD</span>}
         {refs?.slice(0, MAX_LABELS).map((ref) => <RefLabel refInfo={ref} />)}
         {refs && refs.length > MAX_LABELS && <span class="ref ref-more">+{refs.length - MAX_LABELS}</span>}
@@ -51,11 +66,16 @@ function refsByHash(snapshot: RepoSnapshot | null): Map<string, Ref[]> {
 
 /** Virtualized commit table with IntelliJ-style selection and keyboard handling. */
 export function CommitList({ store, state }: { store: LogStore; state: LogState }) {
-  const { rows, selected, focus, snapshot } = state;
+  const { rows, selected, focus, snapshot, forge } = state;
   const container = useRef<HTMLDivElement>(null);
   const [scrollTop, setScrollTop] = useState(0);
   const [height, setHeight] = useState(400);
   const refs = useMemo(() => refsByHash(snapshot), [snapshot]);
+  const reviews = useMemo(() => {
+    const map = new Map<string, Review[]>();
+    for (const review of forge?.reviews ?? []) map.set(review.sha, [...(map.get(review.sha) ?? []), review]);
+    return map;
+  }, [forge]);
 
   useLayoutEffect(() => {
     const element = container.current!;
@@ -131,7 +151,10 @@ export function CommitList({ store, state }: { store: LogStore; state: LogState 
           {rows.slice(start, end).map((row) => (
             <Row
               key={row.hash}
+              store={store}
               row={row}
+              pipeline={forge?.pipelines[row.hash]}
+              reviews={reviews.get(row.hash)}
               refs={refs.get(row.hash)}
               isHead={row.hash === snapshot?.head.hash}
               selected={selected.has(row.hash)}

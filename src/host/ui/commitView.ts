@@ -89,6 +89,10 @@ export class CommitView implements vscode.WebviewViewProvider, CommitHostApi {
     return committed;
   }
 
+  resolveSimpleConflicts(): Promise<void> {
+    return this.deps.ops.resolveSimple(this.repo());
+  }
+
   async rollback(paths: string[]): Promise<void> {
     const repo = this.repo();
     const changes = this.select(paths).filter((change) => !change.untracked);
