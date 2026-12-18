@@ -472,12 +472,102 @@ button:disabled {
   text-overflow: ellipsis;
 }
 
-/* In a commit row the labels give up their space before the subject does, down to the bare icon. */
-.commit-subject .ref-local,
-.commit-subject .ref-remote,
-.commit-subject .ref-tag {
-  flex: 0 1000000 auto;
-  min-width: 25px;
+/* IntelliJ-style refs at the right end of the subject: one label icon per kind and one name. */
+.commit-refs {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-left: auto;
+  padding-left: 8px;
+  color: var(--muted);
+  font-size: 0.92em;
+}
+
+.ref-icons {
+  display: inline-flex;
+  align-items: center;
+}
+
+/* Icons of different kinds overlap like a stack of labels. */
+.ref-icons .ref-icon + .ref-icon {
+  margin-left: -3px;
+}
+
+.ref-label {
+  max-width: 180px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.commit-row.selected .commit-refs {
+  color: inherit;
+}
+
+.ref-icon {
+  flex: none;
+}
+
+.ref-icon path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+
+.ref-icon .ref-icon-back {
+  opacity: 0.7;
+}
+
+.ref-icon circle {
+  fill: currentColor;
+}
+
+.ref-icon-head {
+  color: #d9b43c;
+}
+
+.ref-icon-local {
+  color: #5fb865;
+}
+
+.ref-icon-remote {
+  color: #a57fe0;
+}
+
+.ref-icon-tag {
+  color: #9aa0a6;
+}
+
+.ref-popup {
+  position: fixed;
+  z-index: 90;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: min(520px, 90vw);
+  padding: 6px 10px;
+  pointer-events: none;
+  color: var(--vscode-editorHoverWidget-foreground, var(--vscode-foreground));
+  background: var(--vscode-editorHoverWidget-background, var(--vscode-editorWidget-background));
+  border: 1px solid var(--vscode-editorHoverWidget-border, var(--border));
+  border-radius: 5px;
+  box-shadow: 0 2px 10px var(--vscode-widget-shadow, rgba(0, 0, 0, 0.35));
+}
+
+.ref-popup-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  line-height: 16px;
+}
+
+.ref-popup-item .ref-icon {
+  margin-top: 2px;
+}
+
+.ref-popup-item.current {
+  font-weight: 600;
 }
 
 .ref-head {
