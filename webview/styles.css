@@ -239,6 +239,10 @@ button:disabled {
   padding-bottom: 6px;
 }
 
+.tree:focus {
+  outline: none;
+}
+
 .tree-row {
   display: flex;
   align-items: center;

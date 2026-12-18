@@ -2,6 +2,8 @@ import { render } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { WorkingChange } from '../../src/git/models';
 import type { CommitEvents, CommitHostApi, CommitModel } from '../../src/protocol/commit';
+import type { MenuItem } from '../../src/protocol/log';
+import { ContextMenuHost, contextMenu } from '../shared/ContextMenu';
 import { FileIcon } from '../shared/FileIcon';
 import { Icon } from '../shared/Icon';
 import { RepositorySelect } from '../shared/RepositorySelect';
@@ -21,6 +23,7 @@ function Group(props: {
   active?: string;
   onToggle(paths: string[], checked: boolean): void;
   onOpen(path: string): void;
+  onMenu(event: MouseEvent, change: WorkingChange): void;
 }) {
   const [open, setOpen] = useState(true);
   const box = useRef<HTMLInputElement>(null);
@@ -53,6 +56,7 @@ function Group(props: {
             style={{ paddingLeft: 24 }}
             title={change.oldPath ? `${change.oldPath} → ${change.path}` : change.path}
             onClick={() => props.onOpen(change.path)}
+            onContextMenu={(event) => props.onMenu(event, change)}
           >
             <input
               type="checkbox"
@@ -168,6 +172,47 @@ function App() {
     }
   };
 
+  /** Files an action applies to: all checked ones of the same kind when the clicked file is checked, else just it. */
+  const targetsOf = (change: WorkingChange) =>
+    checked.has(change.path)
+      ? model.changes.filter((other) => other.untracked === change.untracked && checked.has(other.path)).map((other) => other.path)
+      : [change.path];
+
+  const showMenu = (event: MouseEvent, change: WorkingChange) => {
+    setActive(change.path);
+    const paths = targetsOf(change);
+    const count = paths.length > 1 ? ` (${paths.length} files)` : '';
+    const items: MenuItem[] = change.untracked
+      ? [
+          { id: 'open', label: 'Open File' },
+          { separator: true, label: '' },
+          { id: 'ignore', label: `Add to .gitignore${count}` },
+          { id: 'delete', label: `Delete…${count}` },
+        ]
+      : [
+          { id: 'diff', label: 'Show Diff' },
+          ...(change.status === 'D' ? [] : [{ id: 'open', label: 'Open File' }]),
+          { separator: true, label: '' },
+          { id: 'rollback', label: `Rollback…${count}` },
+        ];
+    void contextMenu.show(event, Promise.resolve(items), (id) => {
+      if (id === 'open') void host.openFile(change.path);
+      else if (id === 'diff') void host.openDiff(change.path);
+      else if (id === 'ignore') void host.ignore(paths);
+      else if (id === 'delete') void host.deleteUnversioned(paths);
+      else if (id === 'rollback') void host.rollback(paths);
+    });
+  };
+
+  const onTreeKeyDown = (event: KeyboardEvent) => {
+    if (event.key !== 'Delete' && !(event.key === 'Backspace' && event.metaKey)) return;
+    const change = model.changes.find((candidate) => candidate.path === active);
+    if (!change) return;
+    event.preventDefault();
+    const paths = targetsOf(change);
+    void (change.untracked ? host.deleteUnversioned(paths) : host.rollback(paths));
+  };
+
   const conflicts = model.changes.filter((change) => change.status === 'U').length;
   const rollbackTargets = active && checked.size === 0 ? [active] : [...checked];
   return (
@@ -203,7 +248,7 @@ function App() {
           </button>
         </div>
       )}
-      <div class="tree">
+      <div class="tree" tabIndex={0} onKeyDown={onTreeKeyDown}>
         {model.changes.length === 0 && <div class="empty">No local changes</div>}
         <Group
           title="Changes"
@@ -211,6 +256,7 @@ function App() {
           checked={checked}
           active={active}
           onOpen={open}
+          onMenu={showMenu}
           onToggle={(paths, on) => toggle(excluded, setExcluded, !on)(paths)}
         />
         <Group
@@ -219,6 +265,7 @@ function App() {
           checked={checked}
           active={active}
           onOpen={open}
+          onMenu={showMenu}
           onToggle={(paths, on) => toggle(included, setIncluded, on)(paths)}
         />
       </div>
@@ -259,6 +306,7 @@ function App() {
           </button>
         </div>
       </div>
+      <ContextMenuHost />
     </div>
   );
 }

@@ -108,6 +108,53 @@ export class CommitView implements vscode.WebviewViewProvider, CommitHostApi {
     });
   }
 
+  async deleteUnversioned(paths: string[]): Promise<void> {
+    const repo = this.repo();
+    const files = this.select(paths).filter((change) => change.untracked);
+    if (files.length === 0) return;
+    const confirmed = await this.deps.ui.confirm(
+      files.length === 1 ? `Delete ${files[0].path}?` : `Delete ${files.length} unversioned files?`,
+      'Unversioned files are not in git: they are moved to the trash, from where they can be restored.',
+      'Delete',
+    );
+    if (!confirmed) return;
+    await this.deps.ops.run(
+      repo,
+      'Deleting',
+      () =>
+        Promise.all(
+          files.map((change) => vscode.workspace.fs.delete(vscode.Uri.file(join(repo.root, change.path)), { useTrash: true })),
+        ).then(() => undefined),
+      { success: `Deleted ${files.length} file(s)` },
+    );
+    this.server?.emit('changed', null);
+  }
+
+  async ignore(paths: string[]): Promise<void> {
+    const repo = this.repo();
+    const files = this.select(paths).filter((change) => change.untracked);
+    if (files.length === 0) return;
+    const uri = vscode.Uri.file(join(repo.root, '.gitignore'));
+    let current = '';
+    try {
+      current = new TextDecoder().decode(await vscode.workspace.fs.readFile(uri));
+    } catch {
+      // No .gitignore yet.
+    }
+    const existing = new Set(current.split(/\r?\n/).map((line) => line.trim()));
+    // A leading slash anchors the pattern to this one path, not every file of that name.
+    const lines = files.map((change) => `/${change.path}`).filter((line) => !existing.has(line));
+    if (lines.length > 0) {
+      const separator = current === '' || current.endsWith('\n') ? '' : '\n';
+      await vscode.workspace.fs.writeFile(uri, new TextEncoder().encode(`${current}${separator}${lines.join('\n')}\n`));
+    }
+    this.server?.emit('changed', null);
+  }
+
+  async openFile(path: string): Promise<void> {
+    await vscode.window.showTextDocument(vscode.Uri.file(join(this.repo().root, path)), { preview: true });
+  }
+
   async selectRepository(root: string): Promise<void> {
     this.repos.selectByRoot(root);
   }

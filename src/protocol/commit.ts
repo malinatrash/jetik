@@ -29,6 +29,11 @@ export interface CommitHostApi {
   commit(request: CommitRequestDto): Promise<boolean>;
   resolveSimpleConflicts(): Promise<void>;
   rollback(paths: string[]): Promise<void>;
+  /** Moves unversioned files to the trash, after asking. Tracked paths are ignored. */
+  deleteUnversioned(paths: string[]): Promise<void>;
+  /** Appends unversioned files to the repository's root `.gitignore`. */
+  ignore(paths: string[]): Promise<void>;
+  openFile(path: string): Promise<void>;
   lastMessage(): Promise<string>;
   /** Writes a message for the checked files (plus the last commit with `amend`) with a language model. */
   generateMessage(paths: string[], amend: boolean): Promise<string>;
