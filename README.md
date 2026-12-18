@@ -85,6 +85,7 @@ Press **Connect GitLab** / **Connect GitHub** in the log toolbar.
 - Commits exactly the checked files — whatever happens to be in the index stays as it was.
 - **Amend**, **Commit** (`⌘Enter`), **Commit and Push…** (`⌥⌘Enter`), Rollback.
 - Click a file to see its diff.
+- Right-click a file: Show Diff, Open File, Rollback; for unversioned files Add to .gitignore and Delete (to the trash). `Delete` does the same from the keyboard.
 - **Generate Commit Message** (the sparkle button) describes the checked files in the language and style of your recent commits.
   It uses a language model available in VS Code, such as GitHub Copilot; the diff and recent messages go to that model, and only when you press the button.
 - The message starts with the issue key from the branch name: `feature/SHOP-142-retry` → `SHOP-142: `.

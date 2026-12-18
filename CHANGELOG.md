@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.1.7
+
+- Branch and tag labels in the log look like IntelliJ's: at the right of the subject, one label icon per kind (HEAD, local, remote, tag) and one name, with long names shortened to `../last-part`. Hover for every ref of the commit.
+- The Commit view has a context menu for files: Show Diff, Open File, Rollback, and for unversioned files Add to .gitignore and Delete (to the trash). `Delete` works from the keyboard.
+
 ## 0.1.6
 
 - The description covers the features added in 0.1.4 and 0.1.5.

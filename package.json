@@ -2,7 +2,7 @@
   "name": "jetik",
   "displayName": "Jetik - JetBrains-style Git",
   "description": "The IntelliJ IDEA Git workflow in VS Code: graph log, commit and push windows, squash and reword, conflicts seen before you merge, GitLab and GitHub merge requests and CI.",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "publisher": "malinatrash",
   "license": "MIT",
   "engines": {
